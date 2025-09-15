@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fireworks & Love</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            position: relative;
+        }
+
+        .background-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .background-image.active {
+            opacity: 1;
+        }
+
+        .glow-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+            animation: pulseGlow 3s infinite alternate;
+        }
+
+        @keyframes pulseGlow {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.7; }
+        }
+
+        #fireworks-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            z-index: 20;
+        }
+
+        .heart {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: rgba(255, 105, 180, 0.8);
+            animation: heartbeat 1.5s infinite;
+            z-index: 15;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="background-container">
+        <div class="background-image active" style="background-image: url('https://picsum.photos/seed/love1/1920/1080.jpg');"></div>
+        <div class="background-image" style="background-image: url('https://picsum.photos/seed/love2/1920/1080.jpg');"></div>
+        <div class="background-image" style="background-image: url('https://picsum.photos/seed/love3/1920/1080.jpg');"></div>
+        <div class="background-image" style="background-image: url('https://picsum.photos/seed/love4/1920/1080.jpg');"></div>
+        <div class="glow-effect"></div>
+    </div>
+
+    <canvas id="fireworks-canvas"></canvas>
+    
+    <div class="heart">❤️</div>
+    
+    <div class="instructions">
+        Press SPACEBAR for fireworks! ⭐<br>
+        Multiple presses = more fireworks!
+    </div>
+
+    <script>
+        // Background Image Cycling
+        const backgrounds = document.querySelectorAll('.background-image');
+        let currentBgIndex = 0;
+
+        function cycleBackgrounds() {
+            backgrounds[currentBgIndex].classList.remove('active');
+            currentBgIndex = (currentBgIndex + 1) % backgrounds.length;
+            backgrounds[currentBgIndex].classList.add('active');
+        }
+
+        setInterval(cycleBackgrounds, 2000);
+
+        // Fireworks System
+        const canvas = document.getElementById('fireworks-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Firework particles
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.velocity = {
+                    x: (Math.random() - 0.5) * 8,
+                    y: (Math.random() - 0.5) * 8
+                };
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+                this.size = Math.random() * 3 + 1;
+            }
+
+            update() {
+                this.velocity.y += 0.05; // gravity
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.alpha -= this.decay;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Firework explosion
+        class Firework {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.particles = [];
+                this.colors = ['#ff0000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#ff00ff', '#ffa500'];
+                
+                // Create particles
+                for (let i = 0; i < 50; i++) {
+                    const color = this.colors[Math.floor(Math.random() * this.colors.length)];
+                    this.particles.push(new Particle(this.x, this.y, color));
+                }
+            }
+
+            update() {
+                this.particles.forEach((particle, index) => {
+                    particle.update();
+                    if (particle.alpha <= 0) {
+                        this.particles.splice(index, 1);
+                    }
+                });
+            }
+
+            draw() {
+                this.particles.forEach(particle => particle.draw());
+            }
+
+            isDead() {
+                return this.particles.length === 0;
+            }
+        }
+
+        let fireworks = [];
+
+        // Animation loop
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            fireworks.forEach((firework, index) => {
+                firework.update();
+                firework.draw();
+                
+                if (firework.isDead()) {
+                    fireworks.splice(index, 1);
+                }
+            });
+            
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Spacebar handler
+        let lastSpacePress = 0;
+        let consecutivePresses = 0;
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                
+                const now = Date.now();
+                if (now - lastSpacePress < 300) {
+                    consecutivePresses++;
+                } else {
+                    consecutivePresses = 1;
+                }
+                lastSpacePress = now;
+                
+                // Create fireworks based on press speed
+                const numFireworks = Math.min(consecutivePresses, 5);
+                for (let i = 0; i < numFireworks; i++) {
+                    setTimeout(() => {
+                        const x = Math.random() * canvas.width;
+                        const y = Math.random() * canvas.height * 0.6;
+                        fireworks.push(new Firework(x, y));
+                        
+                        // Play sound
+                        playFireworkSound();
+                    }, i * 100);
+                }
+                
+                // Voice message after 3 quick presses
+                if (consecutivePresses >= 3 && !window.voicePlayed) {
+                    speakMessage();
+                    window.voicePlayed = true;
+                    setTimeout(() => window.voicePlayed = false, 5000);
+                }
+            }
+        });
+
+        // Firework sound effect
+        function playFireworkSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.3);
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        // Voice synthesis
+        function speakMessage() {
+            const message = "Mahal ko mga jowa ko";
+            const utterance = new SpeechSynthesisUtterance(message);
+            utterance.lang = 'tl-PH'; // Tagalog language code
+            utterance.rate = 0.9;
+            utterance.pitch = 1.2;
+            utterance.volume = 0.8;
+            
+            speechSynthesis.speak(utterance);
+        }
+
+        // Add some ambient sparkle effects
+        function addSparkles() {
+            if (Math.random() < 0.03) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                const sparkle = new Particle(x, y, '#ffffff');
+                sparkle.velocity.x *= 0.5;
+                sparkle.velocity.y *= 0.5;
+                sparkle.decay = 0.02;
+                sparkle.size = 2;
+                fireworks.push(sparkle);
+            }
+        }
+
+        // Add sparkles periodically
+        setInterval(addSparkles, 100);
+    </script>
+</body>
+</html>
